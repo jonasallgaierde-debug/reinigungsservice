@@ -113,13 +113,20 @@ function startHand(){
  state.players.forEach(p=>{p.fold=false;p.hand=[];p.bet=0;p.totalBet=0;p.allIn=false});
  state.deck=deck();state.community=[];state.pot=0;state.currentBet=0;state.minRaise=BIG;state.stage="preflop";
  state.dealer=findNextDealer();state.players.forEach(p=>{p.hand=[state.deck.pop(),state.deck.pop()]});
- postBlinds();state.turn=firstAfter((state.dealer+2)%state.players.length);log("Neue Hand gestartet.");broadcast()
+ postBlinds();
+ const preflopStart=state.players.length===2?state.dealer:(state.dealer+2)%state.players.length;
+ if(bettingRoundComplete()) advanceStreet(); else state.turn=firstAfter(preflopStart);
+ log("Neue Hand gestartet.");broadcast()
 }
 function findNextDealer(){if(!state.players.length)return 0;for(let n=1;n<=state.players.length;n++){const i=(state.dealer+n)%state.players.length;if(state.players[i].stack>0&&state.players[i].connected)return i}return 0}
 function takeChips(p,n){n=Math.max(0,Math.min(n,p.stack));p.stack-=n;p.bet+=n;p.totalBet+=n;state.pot+=n;if(p.stack===0)p.allIn=true;return n}
 function postBlinds(){
- const n=state.players.length, sb=state.players[nextIndex(state.dealer)],bb=state.players[nextIndex(nextIndex(state.dealer))];
- const s=takeChips(sb,SMALL),b=takeChips(bb,BIG);state.currentBet=Math.max(s,b);state.minRaise=BIG;log(sb.name+" setzt Small Blind "+s+".");log(bb.name+" setzt Big Blind "+b+".")
+ const n=state.players.length;
+ const sb=state.players.length===2?state.players[state.dealer]:state.players[nextIndex(state.dealer)];
+ const bb=state.players.length===2?state.players[nextIndex(state.dealer)]:state.players[nextIndex(nextIndex(state.dealer))];
+ const s=takeChips(sb,SMALL),b=takeChips(bb,BIG);
+ state.currentBet=Math.max(s,b);state.minRaise=BIG;
+ log(sb.name+" setzt Small Blind "+s+".");log(bb.name+" setzt Big Blind "+b+".")
 }
 function currentMaxBet(){return Math.max(0,...state.players.map(p=>p.bet||0))}
 function handleAction(p,action,amount){
